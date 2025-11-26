@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI경영학과 교수 협업 게시판</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #e0e7ff;
+            color: #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #c7d2fe;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 450px;
+            margin: 50px auto;
+        }
+
+        .login-container h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e7ff;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e7ff;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .divider {
+            text-align: center;
+            margin: 25px 0;
+            color: #999;
+            position: relative;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 40%;
+            height: 1px;
+            background: #ddd;
+        }
+
+        .divider::before {
+            left: 0;
+        }
+
+        .divider::after {
+            right: 0;
+        }
+
+        .google-btn {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e7ff;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+
+        .google-btn:hover {
+            background: #f9fafb;
+            border-color: #667eea;
+        }
+
+        .board-content {
+            display: grid;
+            gap: 20px;
+        }
+
+        .admin-panel {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .admin-panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .pending-users {
+            display: grid;
+            gap: 15px;
+        }
+
+        .user-card {
+            padding: 15px;
+            border: 2px solid #e0e7ff;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .user-card-info {
+            flex: 1;
+        }
+
+        .user-card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .posts-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .posts-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .posts-header h2 {
+            color: #667eea;
+        }
+
+        .post-card {
+            padding: 20px;
+            border: 2px solid #e0e7ff;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .post-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .post-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .post-meta {
+            font-size: 13px;
+            color: #666;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 50px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h3 {
+            color: #667eea;
+            font-size: 24px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e7ff;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 200px;
+        }
+
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fbbf24;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #60a5fa;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #34d399;
+        }
+
+        .post-detail {
+            margin-bottom: 30px;
+        }
+
+        .post-detail-header {
+            border-bottom: 2px solid #e0e7ff;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .post-detail-title {
+            font-size: 26px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .post-detail-content {
+            line-height: 1.8;
+            color: #333;
+            white-space: pre-wrap;
+            margin-bottom: 30px;
+        }
+
+        .comments-section {
+            border-top: 2px solid #e0e7ff;
+            padding-top: 25px;
+        }
+
+        .comments-section h4 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .comment-card {
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .comment-author {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .comment-text {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .comment-date {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .login-container {
+                padding: 25px;
+            }
+
+            .modal-content {
+                padding: 20px;
+            }
+
+            .post-title {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        // Firebase 설정 - 여기에 본인의 Firebase 설정을 입력하세요
+        const firebaseConfig = {
+            apiKey: "AIzaSyDnTQlZGsedlyyXoMo_O-BefRZCp4RDlA4",
+  authDomain: "aimprofessor-dashboard.firebaseapp.com",
+  projectId: "aimprofessor-dashboard",
+  storageBucket: "aimprofessor-dashboard.firebasestorage.app",
+  messagingSenderId: "716744229172",
+  appId: "1:716744229172:web:18402012b71db272cf6561",
+  measurementId: "G-G6BJXPPW4J"
+        };
+
+        // Firebase 초기화
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // 전역 상태
+        let currentUser = null;
+        let userData = null;
+        let posts = [];
+        let pendingUsers = [];
+
+        // 앱 초기화
+        function initApp() {
+            auth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    currentUser = user;
+                    await loadUserData(user.uid);
+                    await updateLoginCount(user.uid);
+                    renderApp();
+                } else {
+                    currentUser = null;
+                    userData = null;
+                    renderApp();
+                }
+            });
+        }
+
+        // 사용자 데이터 로드
+        async function loadUserData(uid) {
+            try {
+                const userDoc = await db.collection('users').doc(uid).get();
+                if (userDoc.exists) {
+                    userData = { id: uid, ...userDoc.data() };
+                } else {
+                    // 새 사용자 생성
+                    const newUser = {
+                        email: currentUser.email,
+                        name: currentUser.displayName || currentUser.email.split('@')[0],
+                        status: 'pending',
+                        loginCount: 0,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    await db.collection('users').doc(uid).set(newUser);
+                    userData = { id: uid, ...newUser };
+                }
+            } catch (error) {
+                console.error('사용자 데이터 로드 오류:', error);
+            }
+        }
+
+        // 로그인 횟수 업데이트
+        async function updateLoginCount(uid) {
+            try {
+                await db.collection('users').doc(uid).update({
+                    loginCount: firebase.firestore.FieldValue.increment(1),
+                    lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // 활동 로그 기록
+                await db.collection('activity').add({
+                    userId: uid,
+                    userName: userData?.name || currentUser.email,
+                    type: 'login',
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            } catch (error) {
+                console.error('로그인 카운트 업데이트 오류:', error);
+            }
+        }
+
+        // 게시물 로드
+        async function loadPosts() {
+            try {
+                const snapshot = await db.collection('posts')
+                    .orderBy('createdAt', 'desc')
+                    .get();
+                
+                posts = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+            } catch (error) {
+                console.error('게시물 로드 오류:', error);
+            }
+        }
+
+        // 승인 대기 사용자 로드
+        async function loadPendingUsers() {
+            try {
+                const snapshot = await db.collection('users')
+                    .where('status', '==', 'pending')
+                    .get();
+                
+                pendingUsers = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+            } catch (error) {
+                console.error('대기 사용자 로드 오류:', error);
+            }
+        }
+
+        // 사용자 승인
+        async function approveUser(userId) {
+            try {
+                await db.collection('users').doc(userId).update({
+                    status: 'approved'
+                });
+                alert('사용자가 승인되었습니다.');
+                await loadPendingUsers();
+                renderApp();
+            } catch (error) {
+                console.error('승인 오류:', error);
+                alert('승인 중 오류가 발생했습니다.');
+            }
+        }
+
+        // 사용자 거부
+        async function rejectUser(userId) {
+            if (!confirm('정말로 이 사용자를 거부하시겠습니까?')) return;
+            
+            try {
+                await db.collection('users').doc(userId).update({
+                    status: 'rejected'
+                });
+                alert('사용자가 거부되었습니다.');
+                await loadPendingUsers();
+                renderApp();
+            } catch (error) {
+                console.error('거부 오류:', error);
+                alert('거부 중 오류가 발생했습니다.');
+            }
+        }
+
+        // 구글 로그인
+        async function signInWithGoogle() {
+            try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                await auth.signInWithPopup(provider);
+            } catch (error) {
+                console.error('구글 로그인 오류:', error);
+                alert('로그인 중 오류가 발생했습니다: ' + error.message);
+            }
+        }
+
+        // 이메일 로그인
+        async function signInWithEmail(email, password) {
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (error) {
+                console.error('이메일 로그인 오류:', error);
+                alert('로그인 중 오류가 발생했습니다: ' + error.message);
+            }
+        }
+
+        // 이메일 회원가입
+        async function signUpWithEmail(email, password, name) {
+            try {
+                const result = await auth.createUserWithEmailAndPassword(email, password);
+                await result.user.updateProfile({ displayName: name });
+            } catch (error) {
+                console.error('회원가입 오류:', error);
+                alert('회원가입 중 오류가 발생했습니다: ' + error.message);
+            }
+        }
+
+        // 로그아웃
+        async function signOut() {
+            try {
+                await auth.signOut();
+            } catch (error) {
+                console.error('로그아웃 오류:', error);
+            }
+        }
+
+        // 게시물 작성
+        async function createPost(title, content) {
+            try {
+                await db.collection('posts').add({
+                    title,
+                    content,
+                    authorId: currentUser.uid,
+                    authorName: userData.name,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    viewCount: 0,
+                    comments: []
+                });
+
+                // 활동 로그
+                await db.collection('activity').add({
+                    userId: currentUser.uid,
+                    userName: userData.name,
+                    type: 'post_created',
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('게시물이 작성되었습니다.');
+                await loadPosts();
+                renderApp();
+            } catch (error) {
+                console.error('게시물 작성 오류:', error);
+                alert('게시물 작성 중 오류가 발생했습니다.');
+            }
+        }
+
+        // 댓글 작성
+        async function addComment(postId, commentText) {
+            try {
+                const comment = {
+                    authorId: currentUser.uid,
+                    authorName: userData.name,
+                    text: commentText,
+                    createdAt: new Date().toISOString()
+                };
+
+                await db.collection('posts').doc(postId).update({
+                    comments: firebase.firestore.FieldValue.arrayUnion(comment)
+                });
+
+                // 활동 로그
+                await db.collection('activity').add({
+                    userId: currentUser.uid,
+                    userName: userData.name,
+                    type: 'comment_added',
+                    postId: postId,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('댓글이 작성되었습니다.');
+                await loadPosts();
+                renderApp();
+            } catch (error) {
+                console.error('댓글 작성 오류:', error);
+                alert('댓글 작성 중 오류가 발생했습니다.');
+            }
+        }
+
+        // 앱 렌더링
+        async function renderApp() {
+            const app = document.getElementById('app');
+
+            if (!currentUser) {
+                app.innerHTML = renderLoginPage();
+                attachLoginEventListeners();
+                return;
+            }
+
+            if (userData?.status === 'pending') {
+                app.innerHTML = renderPendingPage();
+                return;
+            }
+
+            if (userData?.status === 'rejected') {
+                app.innerHTML = renderRejectedPage();
+                return;
+            }
+
+            await loadPosts();
+            
+            // 관리자인 경우 승인 대기 사용자 로드
+            const isAdmin = userData?.email === 'YOUR_ADMIN_EMAIL@example.com'; // 관리자 이메일로 변경
+            if (isAdmin) {
+                await loadPendingUsers();
+            }
+
+            app.innerHTML = renderBoardPage(isAdmin);
+            attachBoardEventListeners(isAdmin);
+        }
+
+        // 로그인 페이지 렌더링
+        function renderLoginPage() {
+            return `
+                <div class="login-container">
+                    <h2>🎓 AI경영학과 교수 협업 게시판</h2>
+                    <p class="login-subtitle">우송대학교 AI경영학과 교수진 전용</p>
+                    
+                    <div class="tab-buttons">
+                        <button class="tab-btn active" onclick="switchTab('login')">로그인</button>
+                        <button class="tab-btn" onclick="switchTab('signup')">회원가입</button>
+                    </div>
+
+                    <div id="login-form">
+                        <div class="form-group">
+                            <label>이메일</label>
+                            <input type="email" id="login-email" placeholder="email@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>비밀번호</label>
+                            <input type="password" id="login-password" placeholder="비밀번호를 입력하세요">
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;" onclick="handleEmailLogin()">
+                            로그인
+                        </button>
+                    </div>
+
+                    <div id="signup-form" style="display: none;">
+                        <div class="form-group">
+                            <label>이름</label>
+                            <input type="text" id="signup-name" placeholder="이름을 입력하세요">
+                        </div>
+                        <div class="form-group">
+                            <label>이메일</label>
+                            <input type="email" id="signup-email" placeholder="email@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>비밀번호</label>
+                            <input type="password" id="signup-password" placeholder="비밀번호를 입력하세요">
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;" onclick="handleEmailSignup()">
+                            회원가입
+                        </button>
+                    </div>
+
+                    <div class="divider">또는</div>
+
+                    <button class="google-btn" onclick="signInWithGoogle()">
+                        <svg width="20" height="20" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        Google 계정으로 계속하기
+                    </button>
+
+                    <p style="margin-top: 25px; text-align: center; color: #999; font-size: 13px;">
+                        가입 후 관리자 승인이 필요합니다.
+                    </p>
+                </div>
+            `;
+        }
+
+        // 승인 대기 페이지
+        function renderPendingPage() {
+            return `
+                <div class="container">
+                    <div class="login-container">
+                        <div class="alert alert-warning">
+                            <h3 style="margin-bottom: 15px;">⏳ 승인 대기 중</h3>
+                            <p style="line-height: 1.6;">
+                                계정이 생성되었습니다.<br>
+                                관리자의 승인을 기다리고 있습니다.<br>
+                                승인 후 게시판을 이용하실 수 있습니다.
+                            </p>
+                        </div>
+                        <button class="btn btn-secondary" style="width: 100%; margin-top: 20px;" onclick="signOut()">
+                            로그아웃
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 거부 페이지
+        function renderRejectedPage() {
+            return `
+                <div class="container">
+                    <div class="login-container">
+                        <div class="alert alert-warning">
+                            <h3 style="margin-bottom: 15px;">❌ 승인 거부됨</h3>
+                            <p style="line-height: 1.6;">
+                                죄송합니다. 계정 승인이 거부되었습니다.<br>
+                                자세한 내용은 관리자에게 문의해주세요.
+                            </p>
+                        </div>
+                        <button class="btn btn-secondary" style="width: 100%; margin-top: 20px;" onclick="signOut()">
+                            로그아웃
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 게시판 페이지
+        function renderBoardPage(isAdmin) {
+            return `
+                <div class="container">
+                    <div class="header">
+                        <h1>🎓 AI경영학과 교수 협업 게시판</h1>
+                        <div class="user-info">
+                            <span class="user-name">${userData.name}님</span>
+                            <span style="color: #999; font-size: 13px;">로그인 ${userData.loginCount || 1}회</span>
+                            <button class="btn btn-secondary" onclick="signOut()">로그아웃</button>
+                        </div>
+                    </div>
+
+                    ${isAdmin && pendingUsers.length > 0 ? renderAdminPanel() : ''}
+
+                    <div class="posts-container">
+                        <div class="posts-header">
+                            <h2>📝 게시판</h2>
+                            <button class="btn btn-primary" onclick="openNewPostModal()">
+                                새 게시물 작성
+                            </button>
+                        </div>
+
+                        <div id="posts-list">
+                            ${posts.length > 0 ? posts.map(post => renderPostCard(post)).join('') : renderEmptyState()}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 새 게시물 모달 -->
+                <div id="new-post-modal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3>새 게시물 작성</h3>
+                            <button class="close-btn" onclick="closeNewPostModal()">×</button>
+                        </div>
+                        <div class="form-group">
+                            <label>제목</label>
+                            <input type="text" id="post-title" placeholder="제목을 입력하세요">
+                        </div>
+                        <div class="form-group">
+                            <label>내용</label>
+                            <textarea id="post-content" placeholder="내용을 입력하세요"></textarea>
+                        </div>
+                        <button class="btn btn-primary" onclick="handleCreatePost()">게시물 작성</button>
+                    </div>
+                </div>
+
+                <!-- 게시물 상세 모달 -->
+                <div id="post-detail-modal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3>게시물 상세</h3>
+                            <button class="close-btn" onclick="closePostDetailModal()">×</button>
+                        </div>
+                        <div id="post-detail-content"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 관리자 패널
+        function renderAdminPanel() {
+            return `
+                <div class="admin-panel">
+                    <h2>👨‍💼 승인 대기 중인 사용자 (${pendingUsers.length}명)</h2>
+                    <div class="pending-users">
+                        ${pendingUsers.map(user => `
+                            <div class="user-card">
+                                <div class="user-card-info">
+                                    <strong>${user.name}</strong>
+                                    <div style="color: #666; font-size: 14px;">${user.email}</div>
+                                    <div style="color: #999; font-size: 12px; margin-top: 5px;">
+                                        가입일: ${user.createdAt ? new Date(user.createdAt.toDate()).toLocaleDateString('ko-KR') : 'N/A'}
+                                    </div>
+                                </div>
+                                <div class="user-card-actions">
+                                    <button class="btn btn-success" onclick="approveUser('${user.id}')">승인</button>
+                                    <button class="btn btn-danger" onclick="rejectUser('${user.id}')">거부</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 게시물 카드
+        function renderPostCard(post) {
+            const createdAt = post.createdAt ? new Date(post.createdAt.toDate()).toLocaleString('ko-KR') : 'N/A';
+            const commentCount = post.comments ? post.comments.length : 0;
+            
+            return `
+                <div class="post-card" onclick="openPostDetail('${post.id}')">
+                    <div class="post-title">${post.title}</div>
+                    <div class="post-meta">
+                        <span>👤 ${post.authorName}</span>
+                        <span>📅 ${createdAt}</span>
+                        <span>💬 댓글 ${commentCount}</span>
+                        <span>👁 조회 ${post.viewCount || 0}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 빈 상태
+        function renderEmptyState() {
+            return `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📝</div>
+                    <h3>아직 게시물이 없습니다</h3>
+                    <p>첫 게시물을 작성해보세요!</p>
+                </div>
+            `;
+        }
+
+        // 게시물 상세
+        function renderPostDetail(post) {
+            const createdAt = post.createdAt ? new Date(post.createdAt.toDate()).toLocaleString('ko-KR') : 'N/A';
+            const comments = post.comments || [];
+            
+            return `
+                <div class="post-detail">
+                    <div class="post-detail-header">
+                        <h2 class="post-detail-title">${post.title}</h2>
+                        <div class="post-meta">
+                            <span>👤 ${post.authorName}</span>
+                            <span>📅 ${createdAt}</span>
+                            <span>👁 조회 ${post.viewCount || 0}</span>
+                        </div>
+                    </div>
+                    <div class="post-detail-content">${post.content}</div>
+                </div>
+
+                <div class="comments-section">
+                    <h4>💬 댓글 ${comments.length}개</h4>
+                    
+                    ${comments.map(comment => `
+                        <div class="comment-card">
+                            <div class="comment-author">${comment.authorName}</div>
+                            <div class="comment-text">${comment.text}</div>
+                            <div class="comment-date">${new Date(comment.createdAt).toLocaleString('ko-KR')}</div>
+                        </div>
+                    `).join('')}
+
+                    <div class="form-group" style="margin-top: 25px;">
+                        <label>댓글 작성</label>
+                        <textarea id="comment-text" placeholder="댓글을 입력하세요" style="min-height: 100px;"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="handleAddComment('${post.id}')">댓글 작성</button>
+                </div>
+            `;
+        }
+
+        // 이벤트 리스너
+        function attachLoginEventListeners() {
+            // 엔터키 이벤트
+            document.getElementById('login-email')?.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleEmailLogin();
+            });
+            document.getElementById('login-password')?.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleEmailLogin();
+            });
+        }
+
+        function attachBoardEventListeners(isAdmin) {
+            // 모달 외부 클릭 시 닫기
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('active');
+                    }
+                });
+            });
+        }
+
+        // 탭 전환
+        function switchTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const signupForm = document.getElementById('signup-form');
+            const tabs = document.querySelectorAll('.tab-btn');
+
+            tabs.forEach(t => t.classList.remove('active'));
+
+            if (tab === 'login') {
+                loginForm.style.display = 'block';
+                signupForm.style.display = 'none';
+                tabs[0].classList.add('active');
+            } else {
+                loginForm.style.display = 'none';
+                signupForm.style.display = 'block';
+                tabs[1].classList.add('active');
+            }
+        }
+
+        // 이메일 로그인 핸들러
+        function handleEmailLogin() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            if (!email || !password) {
+                alert('이메일과 비밀번호를 입력하세요.');
+                return;
+            }
+
+            signInWithEmail(email, password);
+        }
+
+        // 이메일 회원가입 핸들러
+        function handleEmailSignup() {
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+
+            if (!name || !email || !password) {
+                alert('모든 필드를 입력하세요.');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('비밀번호는 최소 6자 이상이어야 합니다.');
+                return;
+            }
+
+            signUpWithEmail(email, password, name);
+        }
+
+        // 새 게시물 모달
+        function openNewPostModal() {
+            document.getElementById('new-post-modal').classList.add('active');
+        }
+
+        function closeNewPostModal() {
+            document.getElementById('new-post-modal').classList.remove('active');
+        }
+
+        // 게시물 작성 핸들러
+        function handleCreatePost() {
+            const title = document.getElementById('post-title').value;
+            const content = document.getElementById('post-content').value;
+
+            if (!title || !content) {
+                alert('제목과 내용을 입력하세요.');
+                return;
+            }
+
+            createPost(title, content);
+            closeNewPostModal();
+            
+            // 입력 필드 초기화
+            document.getElementById('post-title').value = '';
+            document.getElementById('post-content').value = '';
+        }
+
+        // 게시물 상세 모달
+        async function openPostDetail(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            // 조회수 증가
+            try {
+                await db.collection('posts').doc(postId).update({
+                    viewCount: firebase.firestore.FieldValue.increment(1)
+                });
+            } catch (error) {
+                console.error('조회수 업데이트 오류:', error);
+            }
+
+            const modal = document.getElementById('post-detail-modal');
+            const content = document.getElementById('post-detail-content');
+            content.innerHTML = renderPostDetail(post);
+            modal.classList.add('active');
+        }
+
+        function closePostDetailModal() {
+            document.getElementById('post-detail-modal').classList.remove('active');
+        }
+
+        // 댓글 작성 핸들러
+        function handleAddComment(postId) {
+            const commentText = document.getElementById('comment-text').value;
+
+            if (!commentText) {
+                alert('댓글 내용을 입력하세요.');
+                return;
+            }
+
+            addComment(postId, commentText);
+            closePostDetailModal();
+        }
+
+        // 앱 시작
+        initApp();
+    </script>
+</body>
+</html>
